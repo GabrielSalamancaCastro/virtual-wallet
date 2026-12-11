@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: virtual-wallet
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/virtual_wallet
+    username: virtual
+    password: virtual_secret
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    open-in-view: false
+    show-sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: virtual
+    password: virtual_secret
+    listener:
+      simple:
+        acknowledge-mode: manual      # ACK manual: decidimos cuándo confirmar
+        prefetch: 10                  # Cuántos mensajes sin ACK por consumidor
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2000ms
+          multiplier: 2.0
+          max-interval: 30000ms
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.virtual.wallet: DEBUG
+    org.springframework.amqp: INFO
+    org.hibernate.SQL: INFO
