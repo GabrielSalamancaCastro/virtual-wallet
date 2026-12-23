@@ -69,21 +69,21 @@ public class Wallet {
 
     public void suspend() {
         if (status == WalletStatus.CLOSED) {
-            throw new IllegalStateException("cannot suspend a closed wallet");
+            throw new WalletClosedException("cannot suspend a closed wallet");
         }
         this.status = WalletStatus.SUSPENDED;
     }
 
     public void close() {
         if (!balance.isZero()) {
-            throw new IllegalStateException("cannot close wallet with non-zero balance: " + balance);
+            throw new WalletNotEmptyException("cannot close wallet with non-zero balance: " + balance);
         }
         this.status = WalletStatus.CLOSED;
     }
 
     private void requireActive() {
         if (status != WalletStatus.ACTIVE) {
-            throw new IllegalStateException("wallet " + id + " is not active: " + status);
+            throw new WalletNotActiveException("wallet " + id + " is not active: " + status);
         }
     }
 

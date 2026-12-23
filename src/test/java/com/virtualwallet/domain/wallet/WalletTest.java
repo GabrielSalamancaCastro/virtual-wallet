@@ -81,7 +81,7 @@ class WalletTest {
         Wallet w = newWallet();
         w.suspend();
         assertThatThrownBy(() -> w.credit(Money.of(BigDecimal.ONE, Currency.COP)))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(WalletNotActiveException.class);
     }
 
     @Test
@@ -89,7 +89,7 @@ class WalletTest {
         Wallet w = newWallet();
         w.credit(Money.of(new BigDecimal("5"), Currency.COP));
         assertThatThrownBy(w::close)
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(WalletNotEmptyException.class)
                 .hasMessageContaining("non-zero");
     }
 
@@ -98,5 +98,13 @@ class WalletTest {
         Wallet w = newWallet();
         w.close();
         assertThat(w.getStatus()).isEqualTo(WalletStatus.CLOSED);
+    }
+
+    @Test
+    void cannot_suspend_closed_wallet() {
+        Wallet w = newWallet();
+        w.close();
+        assertThatThrownBy(w::suspend)
+                .isInstanceOf(WalletClosedException.class);
     }
 }
