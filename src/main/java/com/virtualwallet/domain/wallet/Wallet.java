@@ -6,11 +6,13 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.util.Objects;
+import java.util.UUID;
 
 @Getter
 public class Wallet {
 
     private final WalletId id;
+    private final UUID userId;
     private final String walletNumber;
     private final Currency currency;
     private Money balance;
@@ -19,12 +21,14 @@ public class Wallet {
 
     @Builder
     private Wallet(WalletId id,
+                   UUID userId,
                    String walletNumber,
                    Currency currency,
                    Money balance,
                    WalletStatus status,
                    long version) {
         this.id = Objects.requireNonNull(id, "id must not be null");
+        this.userId = userId;
         this.walletNumber = Objects.requireNonNull(walletNumber, "walletNumber must not be null");
         this.currency = Objects.requireNonNull(currency, "currency must not be null");
         this.balance = Objects.requireNonNull(balance, "balance must not be null");
@@ -36,9 +40,10 @@ public class Wallet {
         }
     }
 
-    public static Wallet createNew(String walletNumber, Currency currency) {
+    public static Wallet createNew(UUID userId, String walletNumber, Currency currency) {
         return Wallet.builder()
                 .id(WalletId.newId())
+                .userId(userId)
                 .walletNumber(walletNumber)
                 .currency(currency)
                 .balance(Money.zero(currency))

@@ -12,9 +12,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class WalletTest {
 
     private Wallet newWallet() {
-        return Wallet.createNew("W-001", Currency.COP);
+        return Wallet.createNew(java.util.UUID.randomUUID(), "W-001", Currency.COP);
     }
-
     @Test
     void new_wallet_starts_at_zero_and_active() {
         Wallet w = newWallet();
