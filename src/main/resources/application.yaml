@@ -21,6 +21,8 @@ spring:
       host: localhost
       port: 6379
       timeout: 2s
+  config:
+    import: optional:file:.env[.properties]
 
 server:
   port: 8080
@@ -35,3 +37,9 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}
+    access-token-ttl-seconds: 3600
+    issuer: virtual-wallet

@@ -4,8 +4,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @ActiveProfiles("test")
@@ -13,8 +13,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 public abstract class AbstractPostgresTest {
 
     @SuppressWarnings("resource")
-    static final PostgreSQLContainer<?> POSTGRES =
-            new PostgreSQLContainer<>("postgres:16-alpine")
+    static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer("postgres:16-alpine")
                     .withDatabaseName("virtual_wallet_test")
                     .withUsername("vw")
                     .withPassword("vw");
@@ -31,5 +31,8 @@ public abstract class AbstractPostgresTest {
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("app.jwt.secret", () -> System.getenv().getOrDefault(
+                "APP_JWT_SECRET",
+                "test-secret-must-be-at-least-32-characters-long-0123456789"));
     }
 }

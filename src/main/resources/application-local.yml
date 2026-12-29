@@ -12,13 +12,17 @@ spring:
   jpa:
     show-sql: true
     hibernate:
-      ddl-auto: none #We keep as this in fase0, when we have the schemas flips to "validate"
+      ddl-auto: validate
   flyway:
-    enabled: false #We do not have schemas for now
+    enabled: true
 
 logging:
   level:
     com.virtualwallet: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.orm.jdbc.bind: TRACE
+
+app:
+  jwt:
+    secret: local-dev-secret-must-be-at-least-32-characters-long-0123456789
 

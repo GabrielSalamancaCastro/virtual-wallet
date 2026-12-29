@@ -37,6 +37,9 @@ public class UserEntity {
     @Column(name = "document_number", nullable = false)
     private String documentNumber;
 
+    @Column(name = "password_hash", nullable = false, length = 100)
+    private String passwordHash;
+
     @Column(nullable = false)
     private String status;
 

@@ -34,6 +34,7 @@ class WalletRepositoryAdapterTest extends AbstractPostgresTest {
                 .fullName("Test User")
                 .documentType("CC")
                 .documentNumber("DOC-" + UUID.randomUUID())
+                .passwordHash("$2a$10$dummy-hash-for-tests")
                 .status("ACTIVE")
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())

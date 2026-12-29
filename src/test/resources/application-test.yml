@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   jpa:
     open-in-view: false
     hibernate:
@@ -20,3 +22,9 @@ logging:
     root: WARN
     com.virtualwallet: INFO
     org.flywaydb: INFO
+
+app:
+  jwt:
+    secret: ${APP_JWT_SECRET}
+    access-token-ttl-seconds: 3600
+    issuer: virtual-wallet-test
