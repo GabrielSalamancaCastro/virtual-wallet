@@ -8,4 +8,6 @@ import java.util.UUID;
 public interface WalletJpaRepository extends JpaRepository<WalletEntity, UUID> {
 
     Optional<WalletEntity> findByWalletNumber(String walletNumber);
+
+    Optional<WalletEntity> findByUserId(UUID userId);
 }

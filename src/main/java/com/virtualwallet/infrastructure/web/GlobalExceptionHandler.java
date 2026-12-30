@@ -2,8 +2,12 @@ package com.virtualwallet.infrastructure.web;
 
 import com.virtualwallet.application.auth.LoginUseCase;
 import com.virtualwallet.application.auth.RegisterUserUseCase;
+import com.virtualwallet.application.transfer.CreateTransferUseCase;
 import com.virtualwallet.domain.shared.DomainException;
 import com.virtualwallet.domain.user.Email;
+import com.virtualwallet.domain.wallet.InsufficientFundsException;
+import com.virtualwallet.domain.wallet.WalletNotActiveException;
+import com.virtualwallet.domain.wallet.WalletNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -44,5 +48,35 @@ public class GlobalExceptionHandler {
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, details);
+    }
+
+    @ExceptionHandler(WalletNotFoundException.class)
+    public ProblemDetail handleWalletNotFound(WalletNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(CreateTransferUseCase.SelfTransferException.class)
+    public ProblemDetail handleSelfTransfer(CreateTransferUseCase.SelfTransferException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(CreateTransferUseCase.CurrencyMismatchException.class)
+    public ProblemDetail handleCurrencyMismatch(CreateTransferUseCase.CurrencyMismatchException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(InsufficientFundsException.class)
+    public ProblemDetail handleInsufficientFunds(InsufficientFundsException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(WalletNotActiveException.class)
+    public ProblemDetail handleWalletNotActive(WalletNotActiveException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 }

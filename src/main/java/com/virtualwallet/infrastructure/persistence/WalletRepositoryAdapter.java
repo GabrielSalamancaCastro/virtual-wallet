@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -40,5 +41,10 @@ public class WalletRepositoryAdapter implements WalletRepository {
     @Override
     public Optional<Wallet> findByWalletNumber(String walletNumber) {
         return jpa.findByWalletNumber(walletNumber).map(mapper::toDomain);
+    }
+
+    @Override
+    public Optional<Wallet> findByUserId(UUID userId) {
+        return jpa.findByUserId(userId).map(mapper::toDomain);
     }
 }

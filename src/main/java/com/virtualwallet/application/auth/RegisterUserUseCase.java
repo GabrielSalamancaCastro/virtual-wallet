@@ -1,19 +1,27 @@
 package com.virtualwallet.application.auth;
 
+import com.virtualwallet.domain.shared.Currency;
 import com.virtualwallet.domain.shared.DomainException;
 import com.virtualwallet.domain.user.Email;
 import com.virtualwallet.domain.user.User;
 import com.virtualwallet.domain.user.UserRepository;
+import com.virtualwallet.domain.wallet.Wallet;
+import com.virtualwallet.domain.wallet.WalletRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
 
 @Service
 @RequiredArgsConstructor
 public class RegisterUserUseCase {
 
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
+    private final WalletRepository walletRepository;
 
     @Transactional
     public User execute(Command command) {
@@ -33,7 +41,20 @@ public class RegisterUserUseCase {
                 command.documentNumber(),
                 passwordHash);
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
+        Wallet wallet = Wallet.createNew(
+                savedUser.getId().value(),
+                generateWalletNumber(),
+                Currency.COP);
+        walletRepository.save(wallet);
+
+        return savedUser;
+    }
+
+    private String generateWalletNumber() {
+        int number = RANDOM.nextInt(1_000_000_000) ;
+        return String.format("VW-%010d", number);
     }
 
     public record Command(
