@@ -2,7 +2,10 @@ package com.virtualwallet.infrastructure.web;
 
 import com.virtualwallet.application.auth.LoginUseCase;
 import com.virtualwallet.application.auth.RegisterUserUseCase;
+import com.virtualwallet.application.idempotency.IdempotencyConflictException;
+import com.virtualwallet.application.idempotency.IdempotencyPayloadMismatchException;
 import com.virtualwallet.application.transfer.CreateTransferUseCase;
+import com.virtualwallet.domain.idempotency.IdempotencyKey;
 import com.virtualwallet.domain.shared.DomainException;
 import com.virtualwallet.domain.user.Email;
 import com.virtualwallet.domain.wallet.InsufficientFundsException;
@@ -77,6 +80,23 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ProblemDetail handleIdempotencyConflict(IdempotencyConflictException ex) {
+        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        pd.setProperty("retryAfterSeconds", 1);
+        return pd;
+    }
+
+    @ExceptionHandler(IdempotencyPayloadMismatchException.class)
+    public ProblemDetail handleIdempotencyMismatch(IdempotencyPayloadMismatchException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
+    @ExceptionHandler(IdempotencyKey.InvalidIdempotencyKeyException.class)
+    public ProblemDetail handleInvalidIdempotencyKey(IdempotencyKey.InvalidIdempotencyKeyException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 }
