@@ -1,4 +1,4 @@
-package com.virtualwallet.infrastructure.persistence;
+package com.virtualwallet.infrastructure.persistence.adapter;
 
 import com.virtualwallet.domain.wallet.Wallet;
 import com.virtualwallet.domain.wallet.WalletId;

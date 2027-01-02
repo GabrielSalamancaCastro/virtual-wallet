@@ -1,7 +1,12 @@
 package com.virtualwallet.application.transfer;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.virtualwallet.application.outbox.TransferRequestedHandler;
 import com.virtualwallet.domain.ledger.LedgerEntry;
 import com.virtualwallet.domain.ledger.LedgerRepository;
+import com.virtualwallet.domain.outbox.OutboxEvent;
+import com.virtualwallet.domain.outbox.OutboxRepository;
 import com.virtualwallet.domain.shared.Currency;
 import com.virtualwallet.domain.shared.DomainException;
 import com.virtualwallet.domain.shared.Money;
@@ -15,6 +20,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -24,6 +31,8 @@ public class CreateTransferUseCase {
     private final WalletRepository walletRepository;
     private final TransferRepository transferRepository;
     private final LedgerRepository ledgerRepository;
+    private final OutboxRepository outboxRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public Transfer execute(UUID senderUserId, Command command) {
@@ -66,7 +75,31 @@ public class CreateTransferUseCase {
                 amount,
                 sender.getBalance()));
 
+        writeTransferRequestedEvent(savedTransfer);
+
         return savedTransfer;
+    }
+
+    private void writeTransferRequestedEvent(Transfer transfer) {
+        try {
+            var payload = objectMapper.writeValueAsString(Map.of(
+                    "transferId", transfer.getId().value().toString(),
+                    "senderWalletId", transfer.getSenderWalletId().value().toString(),
+                    "receiverWalletId", transfer.getReceiverWalletId().value().toString(),
+                    "amount", transfer.getAmount().amount().toPlainString(),
+                    "currency", transfer.getAmount().currency().name(),
+                    "description", transfer.getDescription() == null ? "" : transfer.getDescription(),
+                    "requestedAt", Instant.now().toString()));
+
+            OutboxEvent event = OutboxEvent.pending(
+                    "transfer",
+                    transfer.getId().value(),
+                    TransferRequestedHandler.EVENT_TYPE,
+                    payload);
+            outboxRepository.save(event);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("failed to serialize TransferRequested payload", ex);
+        }
     }
 
     public record Command(

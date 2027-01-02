@@ -1,4 +1,4 @@
-package com.virtualwallet.infrastructure.persistence.mapper;
+package com.virtualwallet.infrastructure.persistence.adapter;
 
 import com.virtualwallet.domain.transfer.Transfer;
 import com.virtualwallet.domain.transfer.TransferId;

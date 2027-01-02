@@ -43,3 +43,9 @@ app:
     secret: ${APP_JWT_SECRET}
     access-token-ttl-seconds: 3600
     issuer: virtual-wallet
+  outbox:
+    batch-size: 50
+    poll-interval-ms: 1000
+    base-backoff-seconds: 5
+    max-backoff-seconds: 300
+    max-retries: 10

@@ -1,7 +1,10 @@
 package com.virtualwallet.application.transfer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.virtualwallet.domain.ledger.LedgerEntry;
 import com.virtualwallet.domain.ledger.LedgerRepository;
+import com.virtualwallet.domain.outbox.OutboxEvent;
+import com.virtualwallet.domain.outbox.OutboxRepository;
 import com.virtualwallet.domain.shared.Currency;
 import com.virtualwallet.domain.shared.Money;
 import com.virtualwallet.domain.transfer.Transfer;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +36,7 @@ class CreateTransferUseCaseTest {
     private InMemoryWalletRepository walletRepository;
     private InMemoryTransferRepository transferRepository;
     private InMemoryLedgerRepository ledgerRepository;
+    private InMemoryOutboxRepository outboxRepository;
     private CreateTransferUseCase useCase;
 
     private UUID senderUserId;
@@ -43,7 +48,10 @@ class CreateTransferUseCaseTest {
         walletRepository = new InMemoryWalletRepository();
         transferRepository = new InMemoryTransferRepository();
         ledgerRepository = new InMemoryLedgerRepository();
-        useCase = new CreateTransferUseCase(walletRepository, transferRepository, ledgerRepository);
+        outboxRepository = new InMemoryOutboxRepository();
+        useCase = new CreateTransferUseCase(
+                walletRepository, transferRepository, ledgerRepository,
+                outboxRepository, new ObjectMapper());
 
         senderUserId = UUID.randomUUID();
         sender = Wallet.createNew(senderUserId, "VW-0000000001", Currency.COP);
@@ -134,6 +142,20 @@ class CreateTransferUseCaseTest {
         assertThat(ledgerRepository.findByTransferId(TransferId.newId())).isEmpty();
     }
 
+    @Test
+    void writes_transfer_requested_outbox_event_in_same_flow() {
+        Transfer transfer = useCase.execute(senderUserId, new CreateTransferUseCase.Command(
+                receiver.getWalletNumber(),
+                new BigDecimal("30"),
+                Currency.COP,
+                "rent"));
+
+        assertThat(outboxRepository.events).hasSize(1);
+        assertThat(outboxRepository.events.get(0).getEventType()).isEqualTo("TransferRequested");
+        assertThat(outboxRepository.events.get(0).getAggregateId()).isEqualTo(transfer.getId().value());
+        assertThat(outboxRepository.events.get(0).getPayload()).contains(transfer.getId().value().toString());
+    }
+
     // --- fakes ---
 
     static class InMemoryWalletRepository implements WalletRepository {
@@ -163,5 +185,32 @@ class CreateTransferUseCaseTest {
         @Override public List<LedgerEntry> findByTransferId(TransferId transferId) {
             return entries.stream().filter(e -> e.getTransferId().equals(transferId)).toList();
         }
+    }
+
+    static class InMemoryOutboxRepository implements OutboxRepository {
+        private final List<OutboxEvent> events = new ArrayList<>();
+        private long seq = 1;
+
+        @Override public OutboxEvent save(OutboxEvent e) {
+            var saved = OutboxEvent.builder()
+                    .id(seq++)
+                    .aggregateType(e.getAggregateType())
+                    .aggregateId(e.getAggregateId())
+                    .eventType(e.getEventType())
+                    .payload(e.getPayload())
+                    .status(e.getStatus())
+                    .retryCount(e.getRetryCount())
+                    .nextRetryAt(e.getNextRetryAt())
+                    .lastError(e.getLastError())
+                    .createdAt(e.getCreatedAt())
+                    .publishedAt(e.getPublishedAt())
+                    .build();
+            events.add(saved);
+            return saved;
+        }
+        @Override public List<OutboxEvent> lockNextBatch(int batchSize) { return List.of(); }
+        @Override public void markPublished(Long id) {}
+        @Override public void markForRetry(Long id, String error, Instant nextRetryAt) {}
+        @Override public void markPermanentFailure(Long id, String error) {}
     }
 }
